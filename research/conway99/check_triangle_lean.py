@@ -1,4 +1,5 @@
 """Use under 'lake env python' in the pinned formal-conjectures checkout."""
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -7,6 +8,10 @@ import tempfile
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("proof", nargs="?", choices=("TriangleMarks", "TriangleFive"),
+                        default="TriangleMarks")
+    args = parser.parse_args()
     source = Path(__file__).resolve().parent
     lean = shutil.which("lean")
     if lean is None:
@@ -19,7 +24,7 @@ if __name__ == "__main__":
         scratch = Path(directory)
         package = scratch / "Conway99"
         package.mkdir()
-        for name in ("TriangleMixing.lean", "TriangleMarks.lean"):
+        for name in ("TriangleMixing.lean", args.proof + ".lean"):
             shutil.copyfile(source / name, package / name)
         env = os.environ.copy()
         paths = [str(scratch)]
@@ -27,5 +32,5 @@ if __name__ == "__main__":
         env["LEAN_PATH"] = os.pathsep.join(paths)
         subprocess.run([executable, "-j", "1", "-o", "Conway99/TriangleMixing.olean",
                         "Conway99/TriangleMixing.lean"], cwd=scratch, env=env, check=True)
-        subprocess.run([executable, "-j", "1", "Conway99/TriangleMarks.lean"],
+        subprocess.run([executable, "-j", "1", f"Conway99/{args.proof}.lean"],
                        cwd=scratch, env=env, check=True)
